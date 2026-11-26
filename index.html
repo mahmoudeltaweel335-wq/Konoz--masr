@@ -1,0 +1,946 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <!-- =====================================================================
+       1. منطقة الـ HEAD (مخ الصفحة - إعدادات غير مرئية للمستخدم)
+       ===================================================================== -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>كنوز المحروسة | استكشف آثار مصر في 27 محافظة</title>
+
+  <!-- استدعاء خطوط جوجل العربية (Cairo للنصوص و Amiri للعناوين التراثية) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- استدعاء مكتبة Tailwind CSS للتنسيق السريع والمتجاوب -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- إعدادات الخطوط والألوان المخصصة والطباعة -->
+  <style>
+    :root {
+      --bg-sand: #FAF6F0;
+      --navy-royal: #0F172A;
+      --gold-pharaoh: #D4AF37;
+      --text-dark: #1E293B;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: var(--bg-sand);
+      color: var(--text-dark);
+      scroll-behavior: smooth;
+    }
+
+    .font-amiri {
+      font-family: 'Amiri', serif;
+    }
+
+    /* حركة ظهور ناعمة عند التنقل بين الأقسام */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.3s ease-out forwards;
+    }
+
+    /* تنسيق خاص عند الضغط على زر "طباعة الخطة" */
+    @media print {
+      header, main, footer, #toast, .no-print {
+        display: none !important;
+      }
+      body {
+        background-color: #FFFFFF !important;
+      }
+      #layout-wrapper {
+        display: block !important;
+        padding: 0 !important;
+      }
+      #trip-planner {
+        position: static !important;
+        width: 100% !important;
+        box-shadow: none !important;
+        border: 2px solid #0F172A !important;
+      }
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+
+  <!-- =====================================================================
+       2. رأس الصفحة (<header>) وبداخله شريط التنقل (<nav>)
+       ===================================================================== -->
+  <header class="bg-[#0F172A] text-white sticky top-0 z-40 shadow-lg border-b-2 border-[#D4AF37]">
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      
+      <!-- شعار واسم الموقع (زر العودة للرئيسية) -->
+      <a href="#hero" onclick="showAllGovernorates()" class="flex items-center gap-3 group focus:outline-none">
+        <div class="w-10 h-10 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37] flex items-center justify-center group-hover:bg-[#D4AF37] transition-colors">
+          <!-- أيقونة أهرامات مرسومة بـ SVG -->
+          <svg class="w-6 h-6 text-[#D4AF37] group-hover:text-[#0F172A] transition-colors" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 3L2 19h20L12 3zm0 3.8L18.4 17H5.6L12 6.8z"/>
+            <path d="M17.5 11L13 19h9l-4.5-8z" opacity="0.75"/>
+          </svg>
+        </div>
+        <div>
+          <span class="font-amiri text-2xl font-bold text-[#D4AF37] tracking-wide block leading-none">كنوز المحروسة</span>
+          <span class="text-[11px] text-slate-300 block mt-0.5">دليل آثار محافظات مصر</span>
+        </div>
+      </a>
+
+      <!-- روابط التنقل الرئيسية -->
+      <ul class="flex items-center gap-2 sm:gap-6 text-sm sm:text-base font-semibold">
+        <li>
+          <a href="#hero" onclick="showAllGovernorates()" class="px-3 py-2 rounded-lg hover:text-[#D4AF37] transition-colors">
+            الرئيسية
+          </a>
+        </li>
+        <li>
+          <a href="#governorates" onclick="showAllGovernorates()" class="px-3 py-2 rounded-lg hover:text-[#D4AF37] transition-colors">
+            المحافظات (27)
+          </a>
+        </li>
+        <li>
+          <a href="#trip-planner" class="flex items-center gap-2 bg-[#D4AF37] text-[#0F172A] px-3.5 py-2 rounded-xl font-bold hover:bg-amber-400 transition-all shadow-sm">
+            <span>مخطط رحلتي</span>
+            <span id="nav-trip-count" class="bg-[#0F172A] text-[#D4AF37] text-xs font-extrabold px-2 py-0.5 rounded-full">0</span>
+          </a>
+        </li>
+      </ul>
+
+    </nav>
+  </header>
+
+  <!-- =====================================================================
+       3. حاوية تقسيم الشاشة الرئيسية:
+          - على الكمبيوتر: المحتوى الرئيسي (8 أعمدة) + القائمة الجانبية (4 أعمدة)
+          - على الموبايل: يظهرون تحت بعض تلقائياً
+       ===================================================================== -->
+  <div id="layout-wrapper" class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 flex-grow">
+
+    <!-- ===================================================================
+         4. المحتوى الرئيسي للصفحة (<main>) ومقسم إلى أقسام (<section>)
+         =================================================================== -->
+    <main class="lg:col-span-8 space-y-8">
+
+      <!-- القسم الأول: الواجهة الترحيبية وشريط البحث والفلترة (<section id="hero">) -->
+      <section id="hero" class="relative overflow-hidden rounded-2xl bg-gradient-to-bl from-[#0F172A] via-[#1E293B] to-[#0F172A] text-white p-6 sm:p-10 shadow-xl border border-[#D4AF37]/40">
+        <!-- زخرفة هندسية خفيفة في الخلفية -->
+        <div class="absolute -left-10 -bottom-10 opacity-10 pointer-events-none">
+          <svg class="w-64 h-64 text-[#D4AF37]" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L1 21h22L12 2zm0 4.5L19.2 19H4.8L12 6.5z"/>
+          </svg>
+        </div>
+
+        <div class="relative z-10 max-w-2xl">
+          <span class="inline-block bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]/40 text-xs sm:text-sm font-bold px-3 py-1 rounded-full mb-3">
+            موسوعة التراث المصري التفاعلية
+          </span>
+          <h1 class="font-amiri text-3xl sm:text-5xl font-bold text-white leading-tight mb-3">
+            اكتشف كنوز مصر في <span class="text-[#D4AF37]">27 محافظة</span>
+          </h1>
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+            تجوّل بين عبق الحضارة الفرعونية، الإسلامية، القبطية، واليونانية الرومانية في كل ربوع مصر، وخطط رحلتك السياحية القادمة بضغطة زر.
+          </p>
+
+          <!-- شريط البحث اللحظي -->
+          <div class="relative mb-5">
+            <input
+              type="text"
+              id="search-input"
+              placeholder="ابحث عن محافظة أو معلم أثري (مثل: البحيرة، رشيد، الكرنك، سانت كاترين)..."
+              class="w-full bg-white text-[#1E293B] placeholder-slate-400 rounded-xl py-3.5 pr-11 pl-4 text-sm sm:text-base font-medium shadow-md focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
+            >
+            <svg class="w-5 h-5 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+          </div>
+
+          <!-- أزرار الفلترة بالأقاليم الجغرافية -->
+          <div id="region-filters" class="flex flex-wrap gap-2">
+            <button data-region="الكل" class="region-btn active bg-[#D4AF37] text-[#0F172A] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer">
+              الكل (27)
+            </button>
+            <button data-region="القاهرة الكبرى" class="region-btn bg-white/10 hover:bg-white/20 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer">
+              القاهرة الكبرى
+            </button>
+            <button data-region="وجه بحري" class="region-btn bg-white/10 hover:bg-white/20 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer">
+              وجه بحري
+            </button>
+            <button data-region="الصعيد" class="region-btn bg-white/10 hover:bg-white/20 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer">
+              الصعيد
+            </button>
+            <button data-region="سيناء والقناة" class="region-btn bg-white/10 hover:bg-white/20 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer">
+              سيناء والقناة
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- القسم الثاني: شبكة عرض المحافظات (<section id="governorates">) -->
+      <section id="governorates" class="animate-fade-in">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <div>
+            <h2 id="gov-section-title" class="font-amiri text-2xl sm:text-3xl font-bold text-[#0F172A]">
+              محافظات مصر الأثرية
+            </h2>
+            <p class="text-sm text-slate-600">اختر أي محافظة لاستعراض أهم معالمها التاريخية وأسعار التذاكر</p>
+          </div>
+          <span id="gov-count-badge" class="bg-[#0F172A] text-[#D4AF37] text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-full">
+            27 محافظة
+          </span>
+        </div>
+
+        <!-- حاوية الكروت: JavaScript سيملاؤها تلقائياً -->
+        <div id="governorates-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+          <!-- يتم توليد كروت المحافظات هنا بواسطة كود JS -->
+        </div>
+
+        <!-- رسالة تظهر فقط إذا لم توجد نتائج مطابقة للبحث -->
+        <div id="no-results-msg" class="hidden bg-white rounded-2xl p-8 text-center border border-slate-200 shadow-sm">
+          <p class="text-lg font-bold text-[#0F172A] mb-1">لم نجد نتائج مطابقة لبحثك</p>
+          <p class="text-sm text-slate-500 mb-4">جرّب البحث باسم محافظة أخرى مثل (البحيرة، الأقصر، الجيزة، أسوان)</p>
+          <button onclick="resetFilters()" class="bg-[#D4AF37] text-[#0F172A] font-bold px-5 py-2 rounded-xl text-sm hover:bg-amber-400 transition-colors">
+            عرض كل المحافظات
+          </button>
+        </div>
+      </section>
+
+      <!-- القسم الثالث: عرض معالم المحافظة المختارة (<section id="landmarks-view">) -->
+      <!-- يظهر هذا القسم عند الضغط على زر "استكشف المعالم" في أي محافظة -->
+      <section id="landmarks-view" class="hidden animate-fade-in space-y-6">
+        
+        <!-- زر العودة لكل المحافظات -->
+        <div>
+          <button onclick="showAllGovernorates()" class="inline-flex items-center gap-2 bg-white hover:bg-slate-100 text-[#0F172A] font-bold px-4 py-2.5 rounded-xl border border-slate-300 shadow-sm text-sm transition-colors cursor-pointer">
+            <span>→</span>
+            <span>العودة لكل المحافظات</span>
+          </button>
+        </div>
+
+        <!-- بطاقة تعريف المحافظة المختارة -->
+        <div class="bg-[#0F172A] text-white rounded-2xl p-6 sm:p-8 shadow-md border-r-4 border-[#D4AF37]">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+            <h2 id="selected-gov-name" class="font-amiri text-3xl sm:text-4xl font-bold text-[#D4AF37]">
+              معالم محافظة البحيرة
+            </h2>
+            <span id="selected-gov-region" class="bg-white/10 text-slate-200 text-xs font-bold px-3 py-1 rounded-full">
+              وجه بحري
+            </span>
+          </div>
+          <p id="selected-gov-desc" class="text-slate-300 text-sm sm:text-base leading-relaxed">
+            وصف موجز للمحافظة وتاريخها العريق.
+          </p>
+        </div>
+
+        <!-- أزرار فلترة العصور التاريخية داخل المحافظة -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold text-slate-500 ml-2">تصفية حسب العصر:</span>
+          <button data-era="الكل" class="era-btn bg-[#0F172A] text-[#D4AF37] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer">الكل</button>
+          <button data-era="فرعوني" class="era-btn bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer">فرعوني</button>
+          <button data-era="إسلامي" class="era-btn bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer">إسلامي</button>
+          <button data-era="قبطي" class="era-btn bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer">قبطي</button>
+          <button data-era="يوناني روماني" class="era-btn bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer">يوناني روماني</button>
+        </div>
+
+        <!-- شبكة كروت المعالم الأثرية للمحافظة -->
+        <div id="landmarks-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- يتم توليد كروت المعالم هنا بواسطة كود JS -->
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- ===================================================================
+         5. القائمة الجانبية (<aside id="trip-planner">) - مخطط رحلتي الذكي
+         =================================================================== -->
+    <aside id="trip-planner" class="lg:col-span-4">
+      <div class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden lg:sticky lg:top-24">
+        
+        <!-- رأس القائمة الجانبية -->
+        <div class="bg-[#0F172A] text-white p-5 border-b-2 border-[#D4AF37] flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <svg class="w-6 h-6 text-[#D4AF37]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+            </svg>
+            <h2 class="font-amiri text-2xl font-bold text-[#D4AF37]">مخطط رحلتي</h2>
+          </div>
+          <span id="sidebar-count" class="bg-[#D4AF37]/20 text-[#D4AF37] text-xs font-bold px-2.5 py-1 rounded-full">
+            0 معالم
+          </span>
+        </div>
+
+        <!-- محتوى القائمة الجانبية -->
+        <div class="p-5">
+          <!-- قائمة المعالم المضافة -->
+          <div id="trip-items-list" class="space-y-3 max-h-80 overflow-y-auto pl-1">
+            <!-- يتم ملء المعالم المختارة هنا بواسطة JS -->
+          </div>
+
+          <!-- رسالة الحالة الفارغة -->
+          <div id="empty-trip-msg" class="text-center py-8 px-3">
+            <div class="w-12 h-12 rounded-full bg-[#FAF6F0] text-[#D4AF37] flex items-center justify-center mx-auto mb-3 border border-[#D4AF37]/30">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+              </svg>
+            </div>
+            <p class="text-sm font-bold text-[#0F172A] mb-1">مخطط رحلتك فارغ حالياً</p>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              ادخل على أي محافظة واضغط على زر <strong>"أضف لرحلتي"</strong> بجانب المعالم التي تود زيارتها لحساب التكلفة تلقائياً.
+            </p>
+          </div>
+
+          <!-- ملخص التكلفة وأزرار التحكم -->
+          <div class="mt-5 pt-4 border-t border-slate-200 space-y-4">
+            <div class="bg-[#FAF6F0] rounded-xl p-3.5 border border-[#D4AF37]/30 flex items-center justify-between">
+              <span class="text-sm font-bold text-[#1E293B]">إجمالي تكلفة التذاكر (للمصريين):</span>
+              <span id="total-cost" class="text-lg font-extrabold text-[#0F172A]">0 ج.م</span>
+            </div>
+
+            <div class="flex gap-2 no-print">
+              <button onclick="window.print()" class="flex-1 bg-[#D4AF37] hover:bg-amber-400 text-[#0F172A] font-bold py-2.5 px-4 rounded-xl text-sm shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                </svg>
+                <span>طباعة الخطة</span>
+              </button>
+              <button onclick="clearTrip()" class="bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 font-bold py-2.5 px-3.5 rounded-xl text-sm transition-colors cursor-pointer" title="مسح القائمة">
+                مسح
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- إشعار تنبيهي عائم (Toast) بدلاً من alert() المزعج -->
+  <div id="toast" class="fixed bottom-5 left-5 z-50 bg-[#0F172A] text-white border-r-4 border-[#D4AF37] px-4 py-3 rounded-xl shadow-xl text-sm font-semibold transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    تمت إضافة المعلم إلى مخطط رحلتك!
+  </div>
+
+  <!-- =====================================================================
+       6. تذييل الصفحة (<footer>)
+       ===================================================================== -->
+  <footer class="bg-[#0F172A] text-slate-300 border-t-4 border-[#D4AF37] mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+        <div>
+          <h3 class="font-amiri text-2xl font-bold text-[#D4AF37] mb-2">كنوز المحروسة — آثار مصر الـ 27</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">
+            مشروع تطبيقي متكامل بلغات الويب الأساسية (HTML5 + CSS3 + JavaScript) لعرض المعالم الأثرية في كافة محافظات جمهورية مصر العربية.
+          </p>
+        </div>
+        <div class="bg-white/5 border border-white/10 rounded-xl p-4 text-xs text-slate-300 leading-relaxed">
+          <strong class="text-[#D4AF37] block mb-1">ملاحظة تعليمية لفريق العمل (الهيكل الدلالي):</strong>
+          تم بناء هذه الصفحة بالترتيب القياسي داخل <code class="text-amber-300">&lt;body&gt;</code>: بدأنا بـ <code class="text-amber-300">&lt;header&gt;</code> وبداخله <code class="text-amber-300">&lt;nav&gt;</code> في الأعلى، ثم <code class="text-amber-300">&lt;main&gt;</code> مقسماً إلى <code class="text-amber-300">&lt;section&gt;</code> للمحتوى، وبجانبه <code class="text-amber-300">&lt;aside&gt;</code> لمخطط الرحلة، وفي النهاية <code class="text-amber-300">&lt;footer&gt;</code>.
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       7. كود البرمجة التفاعلية (JavaScript)
+       ===================================================================== -->
+  <script>
+    // ---------------------------------------------------------------------
+    // أولاً: قاعدة بيانات المحافظات الـ 27 وأهم معالمها الأثرية
+    // ---------------------------------------------------------------------
+    const governoratesData = [
+      {
+        id: "beheira",
+        name: "البحيرة",
+        region: "وجه بحري",
+        summary: "عاصمة التاريخ الإسلامي في الدلتا ومهد الأديرة القبطية، وفيها اكتُشف حجر رشيد الذي فك رموز اللغة المصرية القديمة.",
+        landmarks: [
+          { id: "bh-1", name: "قلعة قايتباي برشيد", era: "إسلامي", location: "مدينة رشيد - شمال البحيرة", price: 20, desc: "قلعة حربية مملوكية أنشأها السلطان قايتباي عام 1479م لحماية مصب نهر النيل، وبها عُثر على حجر رشيد الشهير." },
+          { id: "bh-2", name: "أديرة وادي النطرون", era: "قبطي", location: "وادي النطرون - الصحراء الغربية", price: 10, desc: "تضم أربعة أديرة أثرية كبرى (الأنبا بيشوي، السريان، البراموس، أبو مقار) وتُعد من أقدم التجمعات الرهبانية في العالم." },
+          { id: "bh-3", name: "تل الفراعين (بوتو)", era: "فرعوني", location: "مركز دسوق / حدود البحيرة", price: 10, desc: "العاصمة الدينية والسياسية لمملكة الشمال في مصر القديمة قبل توحيد القطرين على يد الملك مينا." }
+        ]
+      },
+      {
+        id: "luxor",
+        name: "الأقصر",
+        region: "الصعيد",
+        summary: "طيبة القديمة وعاصمة الإمبراطورية المصرية، وتضم وحدها ثلث آثار العالم القديم على ضفتي نهر النيل.",
+        landmarks: [
+          { id: "lx-1", name: "معبد الكرنك", era: "فرعوني", location: "البر الشرقي - الأقصر", price: 40, desc: "أكبر دار عبادة مسوّرة في التاريخ القديم، يشتهر بصالة الأعمدة الكبرى التي تضم 134 عموداً عملاقاً." },
+          { id: "lx-2", name: "وادي الملوك", era: "فرعوني", location: "البر الغربي - الأقصر", price: 60, desc: "المقبرة الملكية لفراعنة الدولة الحديثة، ويضم مقبرة الملك الذهبي توت عنخ آمون بنقوشها الزاهية." },
+          { id: "lx-3", name: "معبد الدير البحري (حتشبسوت)", era: "فرعوني", location: "البر الغربي - الأقصر", price: 40, desc: "تحفة معمارية فريدة منحوتة في قلب الجبل على هيئة ثلاث شرفات متدرجة شيدتها الملكة حتشبسوت." }
+        ]
+      },
+      {
+        id: "cairo",
+        name: "القاهرة",
+        region: "القاهرة الكبرى",
+        summary: "قاهرة المعز ومدينة الألف مئذنة، تجمع بين أقدم الكنائس القبطية وأعظم القلاع والمساجد الإسلامية.",
+        landmarks: [
+          { id: "ca-1", name: "قلعة صلاح الدين الأيوبي", era: "إسلامي", location: "المقطم - القاهرة", price: 40, desc: "حصن منيع أسسه صلاح الدين عام 1176م، وتضم مسجد محمد علي باشا بقبابه العثمانية الشاهقة." },
+          { id: "ca-2", name: "مجمع الأديان والكنيسة المعلقة", era: "قبطي", location: "مصر القديمة - القاهرة", price: 20, desc: "بُنيت الكنيسة المعلقة فوق أبراج حصن بابليون الروماني وتُعد من أقدم وأجمل الكنائس الأثرية في مصر." },
+          { id: "ca-3", name: "شارع المعز لدين الله الفاطمي", era: "إسلامي", location: "الأزهر والحسين - القاهرة", price: 20, desc: "أكبر متحف مفتوح للآثار الإسلامية في العالم، يضم مجموعة قلاوون والسلطان برقوق وباب زويلة." }
+        ]
+      },
+      {
+        id: "giza",
+        name: "الجيزة",
+        region: "القاهرة الكبرى",
+        summary: "موطن العجيبة الوحيدة الباقية من عجائب الدنيا السبع القديمة وأقدم أهرامات التاريخ في سقارة ودهشور.",
+        landmarks: [
+          { id: "gz-1", name: "أهرامات الجيزة وأبو الهول", era: "فرعوني", location: "هضبة الهرم - الجيزة", price: 60, desc: "أهرامات خوفو وخفرع ومنكاورع وتمثال أبو الهول، أعظم إنجاز معماري وهندسي في عصر الدولة القديمة." },
+          { id: "gz-2", name: "هرم سقارة المدرج (زوسر)", era: "فرعوني", location: "البدرشين - الجيزة", price: 40, desc: "أول بناء حجري ضخم في التاريخ صممه المهندس العبقري إمحوتب للملك زوسر من الأسرة الثالثة." }
+        ]
+      },
+      {
+        id: "aswan",
+        name: "أسوان",
+        region: "الصعيد",
+        summary: "بوابة مصر الجنوبية وأرض الذهب والنوبة، تتميز بمعابدها المنحوتة في الصخر وجزرها النيلية الساحرة.",
+        landmarks: [
+          { id: "as-1", name: "معبدا أبو سمبل", era: "فرعوني", location: "جنوب أسوان", price: 50, desc: "معبدا الملك رمسيس الثاني والملكة نفرتاري، يشتهران بظاهرة تعامد الشمس على قدس الأقداس مرتين سنوياً." },
+          { id: "as-2", name: "معبد فيلة", era: "يوناني روماني", location: "جزيرة أجيليكا - أسوان", price: 40, desc: "جوهرة المعابد النيلية المكرس للإلهة إيزيس، وتم إنقاذه ونقله بالكامل بعد بناء السد العالي." }
+        ]
+      },
+      {
+        id: "alexandria",
+        name: "الإسكندرية",
+        region: "وجه بحري",
+        summary: "عروس البحر المتوسط وعاصمة مصر البطلمية والرومانية، جمعت بين فنار الإسكندرية ومكتبتها التاريخية.",
+        landmarks: [
+          { id: "al-1", name: "قلعة قايتباي بالإسكندرية", era: "إسلامي", location: "الأنفوشي - الإسكندرية", price: 30, desc: "شُيدت في نفس موقع فنار الإسكندرية القديم باستخدام أحجاره المتبقية لحماية السواحل الشمالية." },
+          { id: "al-2", name: "مسرح كوم الدكة وعمود السواري", era: "يوناني روماني", location: "وسط الإسكندرية", price: 20, desc: "المسرح الروماني الوحيد في مصر وأعلى نصب تذكاري رخامي من العصر الروماني." }
+        ]
+      },
+      {
+        id: "south-sinai",
+        name: "جنوب سيناء",
+        region: "سيناء والقناة",
+        summary: "أرض التجلي والملتقى الروحي للأديان السماوية وجبال سيناء الشاهقة.",
+        landmarks: [
+          { id: "ss-1", name: "دير سانت كاترين", era: "قبطي", location: "سفح جبل موسى - سانت كاترين", price: 30, desc: "أقدم دير مسيحي مأهول في العالم، يضم مكتبة مخطوطات نادرة والشجرة المباركة." },
+          { id: "ss-2", name: "قلعة صلاح الدين بجزيرة فرعون", era: "إسلامي", location: "طابا - جنوب سيناء", price: 20, desc: "قلعة حربية حصينة وسط خليج العقبة بناها صلاح الدين لتأمين طرق الحج والتجارة." }
+        ]
+      },
+      {
+        id: "minya",
+        name: "المنيا",
+        region: "الصعيد",
+        summary: "عروس الصعيد وعاصمة إخناتون الدينية، وتضم آثاراً فرعونية وقبطية وإسلامية متكاملة.",
+        landmarks: [
+          { id: "mn-1", name: "آثار تل العمارنة", era: "فرعوني", location: "دير مواس - المنيا", price: 20, desc: "عاصمة الملك إخناتون والملكة نفرتيتي ومهد دعوة التوحيد (آتون) في عصر الأسرة الـ 18." },
+          { id: "mn-2", name: "مقابر بني حسن", era: "فرعوني", location: "أبو قرقاص - المنيا", price: 20, desc: "مقابر حكام الأقاليم المنحوتة في الصخر وتشتهر برسومات الرياضة والمصارعة والحياة اليومية." }
+        ]
+      },
+      {
+        id: "qena",
+        name: "قنا",
+        region: "الصعيد",
+        summary: "تضم واحداً من أكمل وأجمل المعابد المصرية القديمة حفظاً للنقوش والألوان الفلكية.",
+        landmarks: [
+          { id: "qn-1", name: "معبد دندرة (حتحور)", era: "يوناني روماني", location: "غرب قنا", price: 30, desc: "يشتهر بسقفه الفلكي الملون وصالة الأعمدة ذات التيجان الحتحورية وقبو الأبراج السماوية." }
+        ]
+      },
+      {
+        id: "sohag",
+        name: "سوهاج",
+        region: "الصعيد",
+        summary: "مهد الأسرات المصرية الأولى وأرض مدينة أبيدوس المقدسة والأديرة الأثرية العريقة.",
+        landmarks: [
+          { id: "sh-1", name: "معبد أبيدوس (سيتي الأول)", era: "فرعوني", location: "البلينا - سوهاج", price: 30, desc: "يضم قائمة ملوك أبيدوس الشهيرة وأدق النقوش البارزة في الفن المصري القديم." },
+          { id: "sh-2", name: "الدير الأبيض والدير الأحمر", era: "قبطي", location: "غرب سوهاج", price: 10, desc: "من أهم المعالم المعمارية القبطية التي يعود تاريخها إلى القرن الرابع والخامس الميلادي." }
+        ]
+      },
+      {
+        id: "fayoum",
+        name: "الفيوم",
+        region: "الصعيد",
+        summary: "واحة مصر الخضراء وموطن بحيرة قارون وهرامات الدولة الوسطى ولوحات الفيوم الشهيرة.",
+        landmarks: [
+          { id: "fy-1", name: "هرم اللاهون وهوارة", era: "فرعوني", location: "الفيوم", price: 20, desc: "أهرامات ملوك الأسرة الثانية عشرة (سنوسرت الثاني وأمنمحات الثالث) وقصر التيه." },
+          { id: "fy-2", name: "مدينة ماضي الأثرية", era: "فرعوني", location: "جنوب غرب الفيوم", price: 20, desc: "تضم المعبد الوحيد الباقي من عصر الدولة الوسطى والملحق به تماثيل الأسود الرومانية." }
+        ]
+      },
+      {
+        id: "matrouh",
+        name: "مطروح",
+        region: "وجه بحري",
+        summary: "تضم واحة سيوة الساحرة بمعبد الوحي الذي زاره الإسكندر الأكبر، بالإضافة لمتاحف العلمين.",
+        landmarks: [
+          { id: "mt-1", name: "معبد آمون (قاعة تتويج الإسكندر)", era: "فرعوني", location: "واحة سيوة - مطروح", price: 20, desc: "المعبد الشهير فوق هضبة أغورمي حيث تُوّج الإسكندر الأكبر ابناً للإله آمون عام 331 ق.م." },
+          { id: "mt-2", name: "قلعة شالي القديمة", era: "إسلامي", location: "قلب واحة سيوة", price: 10, desc: "مدينة أثرية مبنية بمادة الكرشيف (الملح والطين) تعود للقرن الثاني عشر الميلادي." }
+        ]
+      },
+      {
+        id: "new-valley",
+        name: "الوادي الجديد",
+        region: "الصعيد",
+        summary: "أكبر محافظات مصر مساحة وتضم واحات الخارجة والداخلة والفرافرة بكنوزها المتنوعة.",
+        landmarks: [
+          { id: "nv-1", name: "معبد هيبس", era: "فرعوني", location: "واحة الخارجة - الوادي الجديد", price: 20, desc: "يمثل العصور الفرعونية والفارسية والبطلمية، وهو المعبد الوحيد المتبقي من العصر الصاوي الفارسي." },
+          { id: "nv-2", name: "مقابر البجوات", era: "قبطي", location: "الخارجة - الوادي الجديد", price: 15, desc: "أقدم جبانة مسيحية في العالم تضم 263 كنيسة ومقبرة مزينة برسومات قصص الأنبياء." }
+        ]
+      },
+      {
+        id: "sharqia",
+        name: "الشرقية",
+        region: "وجه بحري",
+        summary: "تضم عواصم مصر القديمة في الدلتا مثل صان الحجر (تانيس) وتل بسطة.",
+        landmarks: [
+          { id: "sq-1", name: "آثار صان الحجر (تانيس)", era: "فرعوني", location: "الحسينية - الشرقية", price: 20, desc: "عاصمة مصر في عصر الأسرتين 21 و22، وتضم مقابر ملكية بكنوز فضية وذهبية نادرة." },
+          { id: "sq-2", name: "تل بسطة (بوباستيس)", era: "فرعوني", location: "الزقازيق - الشرقية", price: 15, desc: "مركز عبادة الإلهة باستت، ومحطة رئيسية في مسار العائلة المقدسة." }
+        ]
+      },
+      {
+        id: "dakahlia",
+        name: "الدقهلية",
+        region: "وجه بحري",
+        summary: "تجمع بين آثار تنيس ومنديس الفرعونية ودار ابن لقمان التاريخية بالمنصورة.",
+        landmarks: [
+          { id: "dk-1", name: "دار ابن لقمان", era: "إسلامي", location: "المنصورة - الدقهلية", price: 10, desc: "الدار التاريخية التي أُسر فيها الملك الفرنسي لويس التاسع بعد هزيمة الحملة الصليبية عام 1250م." }
+        ]
+      },
+      {
+        id: "gharbia",
+        name: "الغربية",
+        region: "وجه بحري",
+        summary: "تشتهر بآثار بهبيت الحجارة ومسجد السيد البدوي بطنطا ومساجد المحلة الكبرى.",
+        landmarks: [
+          { id: "gh-1", name: "معبد بهبيت الحجارة", era: "فرعوني", location: "سمنود - الغربية", price: 15, desc: "معبد ضخم من الجرانيت مكرس للإلهة إيزيس شُيد في عصر الأسرة الثلاثين والبطالمة." }
+        ]
+      },
+      {
+        id: "kafr-el-sheikh",
+        name: "كفر الشيخ",
+        region: "وجه بحري",
+        summary: "تضم مدينة سخا الأثرية ومسار العائلة المقدسة ومناطق أثرية هامة بشمال الدلتا.",
+        landmarks: [
+          { id: "ks-1", name: "كنيسة السيدة العذراء بسخا", era: "قبطي", location: "سخا - كفر الشيخ", price: 10, desc: "إحدى أهم محطات مسار العائلة المقدسة، وتحتفظ بحجر يحمل أثر قدم السيد المسيح." }
+        ]
+      },
+      {
+        id: "monufia",
+        name: "المنوفية",
+        region: "وجه بحري",
+        summary: "تضم تل قويسنا الأثري ومسجد سيدي شبل الأسود بالشهداء.",
+        landmarks: [
+          { id: "mf-1", name: "منطقة آثار قويسنا", era: "فرعوني", location: "قويسنا - المنوفية", price: 10, desc: "تضم جبانة للصقور المقدسة ومقابر تعود للعصر المتأخر والبطلمي." }
+        ]
+      },
+      {
+        id: "qalyubia",
+        name: "القليوبية",
+        region: "القاهرة الكبرى",
+        summary: "تشتهر بالقناطر الخيرية الأثرية وتل أتريب ببنها ومسطرد.",
+        landmarks: [
+          { id: "ql-1", name: "القناطر الخيرية الأثرية", era: "إسلامي", location: "القناطر - القليوبية", price: 10, desc: "أعظم منشأة هندسية للري في القرن التاسع عشر شيدها محمد علي باشا عند تفرع النيل." }
+        ]
+      },
+      {
+        id: "damietta",
+        name: "دمياط",
+        region: "وجه بحري",
+        summary: "ثغر مصر التاريخي على البحر المتوسط وتضم مسجد عمرو بن العاص وطابية عرابي.",
+        landmarks: [
+          { id: "dm-1", name: "مسجد عمرو بن العاص بدمياط", era: "إسلامي", location: "دمياط", price: 10, desc: "ثاني مسجد بُني في مصر وأفريقيا بعد الفتح الإسلامي عام 642م." }
+        ]
+      },
+      {
+        id: "port-said",
+        name: "بورسعيد",
+        region: "سيناء والقناة",
+        summary: "المدينة الباسلة وتضم فنار بورسعيد القديم وقاعدة تمثال ديليسبس.",
+        landmarks: [
+          { id: "ps-1", name: "فنار بورسعيد القديم", era: "إسلامي", location: "حي الشرق - بورسعيد", price: 15, desc: "أول مبنى خرساني في العالم شُيد عام 1869م لإرشاد السفن العابرة لقناة السويس." }
+        ]
+      },
+      {
+        id: "ismailia",
+        name: "الإسماعيلية",
+        region: "سيناء والقناة",
+        summary: "تضم آثار تل المسخوطة وتل دفنة ومتحف آثار الإسماعيلية.",
+        landmarks: [
+          { id: "is-1", name: "تل المسخوطة الأثري", era: "فرعوني", location: "أبو صوير - الإسماعيلية", price: 10, desc: "موقع مدينة (بر آتوم) القديمة التي شهدت حفر قناة سيزوستريس القديمة." }
+        ]
+      },
+      {
+        id: "suez",
+        name: "السويس",
+        region: "سيناء والقناة",
+        summary: "تضم عيون موسى التاريخية وقصر محمد علي باشا بالسويس.",
+        landmarks: [
+          { id: "sz-1", name: "عيون موسى الأثرية", era: "قبطي", location: "شرق قناة السويس", price: 15, desc: "واحة تاريخية تضم العيون الاثنتي عشرة التي تفجرت للنبي موسى وقومه." }
+        ]
+      },
+      {
+        id: "north-sinai",
+        name: "شمال سيناء",
+        region: "سيناء والقناة",
+        summary: "طريق حورس الحربي وبوابة مصر الشرقية عبر كل العصور التاريخية.",
+        landmarks: [
+          { id: "ns-1", name: "قلعة العريش وفرما (بيلوزيوم)", era: "يوناني روماني", location: "العريش وبالوظة", price: 15, desc: "تضم أطلال مدينة بيلوزيوم التاريخية ومسرحها الروماني وقلعة العريش العثمانية." }
+        ]
+      },
+      {
+        id: "beni-suef",
+        name: "بني سويف",
+        region: "الصعيد",
+        summary: "موطن هرم ميدوم الشهير وآثار إهناسيا المدينة عاصمة الأسرتين التاسعة والعاشرة.",
+        landmarks: [
+          { id: "bs-1", name: "هرم ميدوم", era: "فرعوني", location: "الواسطى - بني سويف", price: 20, desc: "الحلقة الانتقالية بين الهرم المدرج والهرم الكامل، بناه الملك حوني وأتمه الملك سنفرو." }
+        ]
+      },
+      {
+        id: "assiut",
+        name: "أسيوط",
+        region: "الصعيد",
+        summary: "تضم دير المحرق بجبل قسقام ومقابر مير الأثرية والقناطر القديمة.",
+        landmarks: [
+          { id: "at-1", name: "الدير المحرق (جبل قسقام)", era: "قبطي", location: "القوصية - أسيوط", price: 10, desc: "أقامت فيه العائلة المقدسة أكثر من ستة أشهر ويُعد من أهم المزارات الدينية في مصر." }
+        ]
+      },
+      {
+        id: "red-sea",
+        name: "البحر الأحمر",
+        region: "الصعيد",
+        summary: "تضم أقدم أديرة العالم بالصحراء الشرقية وقلعة القصير العثمانية.",
+        landmarks: [
+          { id: "rs-1", name: "ديرا الأنبا أنطونيوس والأنبا بولا", era: "قبطي", location: "الزعفرانة - البحر الأحمر", price: 15, desc: "أول دير أنشئ في العالم بالصحراء الشرقية في القرن الرابع الميلادي." }
+        ]
+      }
+    ];
+
+    // ---------------------------------------------------------------------
+    // ثانياً: متغيرات الحالة (State Variables)
+    // ---------------------------------------------------------------------
+    let currentRegion = "الكل";
+    let currentSearch = "";
+    let selectedGovernorate = null;
+    let currentEra = "الكل";
+
+    // استرجاع خطة الرحلة المحفوظة في ذاكرة المتصفح (localStorage)
+    let savedTrip = JSON.parse(localStorage.getItem("knoz_trip_plan")) || [];
+
+    // ---------------------------------------------------------------------
+    // ثالثاً: دوال رسم كروت المحافظات في الصفحة الرئيسية
+    // ---------------------------------------------------------------------
+    function renderGovernorates() {
+      const grid = document.getElementById("governorates-grid");
+      const noResults = document.getElementById("no-results-msg");
+      const countBadge = document.getElementById("gov-count-badge");
+
+      // فلترة المحافظات حسب الإقليم أو نص البحث (سواء باسم المحافظة أو اسم معلم بداخلها)
+      const filtered = governoratesData.filter(gov => {
+        const matchesRegion = currentRegion === "الكل" || gov.region === currentRegion;
+        const query = currentSearch.trim();
+        const matchesName = gov.name.includes(query);
+        const matchesLandmark = gov.landmarks.some(lm => lm.name.includes(query));
+        return matchesRegion && (query === "" || matchesName || matchesLandmark);
+      });
+
+      countBadge.textContent = `${filtered.length} محافظة`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        noResults.classList.remove("hidden");
+        return;
+      }
+
+      noResults.classList.add("hidden");
+
+      grid.innerHTML = filtered.map(gov => `
+        <article class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-lg hover:border-[#D4AF37] transition-all duration-300 overflow-hidden flex flex-col justify-between group">
+          <!-- رأس الكارت بتصميم معماري فرعوني/إسلامي -->
+          <div>
+            <div class="h-28 bg-gradient-to-bl from-[#0F172A] to-[#1E293B] p-4 relative overflow-hidden flex flex-col justify-between">
+              <div class="flex items-center justify-between relative z-10">
+                <span class="bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]/40 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+                  ${gov.region}
+                </span>
+                <span class="bg-white/10 text-white text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
+                  ${gov.landmarks.length} معالم رئيسية
+                </span>
+              </div>
+              <h3 class="font-amiri text-2xl font-bold text-white group-hover:text-[#D4AF37] transition-colors relative z-10">
+                محافظة ${gov.name}
+              </h3>
+              <!-- أيقونة زخرفية في خلفية الكارت -->
+              <svg class="w-20 h-20 text-[#D4AF37]/10 absolute -left-3 -bottom-4 group-hover:scale-110 transition-transform" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2L2 19h20L12 2z"/>
+              </svg>
+            </div>
+
+            <!-- نبذة مختصرة وأبرز معلم -->
+            <div class="p-4">
+              <p class="text-xs sm:text-sm text-slate-600 line-clamp-2 leading-relaxed mb-3">
+                ${gov.summary}
+              </p>
+              <div class="text-xs text-slate-500 bg-[#FAF6F0] px-3 py-2 rounded-lg border border-slate-200/70">
+                <strong class="text-[#0F172A]">أبرز المعالم:</strong> ${gov.landmarks[0].name}
+              </div>
+            </div>
+          </div>
+
+          <!-- زر فتح معالم المحافظة -->
+          <div class="px-4 pb-4">
+            <button onclick="openGovernorate('${gov.id}')" class="w-full bg-[#D4AF37] hover:bg-amber-400 text-[#0F172A] font-bold py-2.5 px-4 rounded-xl text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer">
+              <span>استكشف المعالم</span>
+              <span>←</span>
+            </button>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    // ---------------------------------------------------------------------
+    // رابعاً: فتح صفحة معالم المحافظة المختارة والتبديل بين الأقسام
+    // ---------------------------------------------------------------------
+    function openGovernorate(govId) {
+      selectedGovernorate = governoratesData.find(g => g.id === govId);
+      if (!selectedGovernorate) return;
+
+      currentEra = "الكل";
+      updateEraButtonsUI();
+
+      // تعبئة بيانات المحافظة في القسم الثالث
+      document.getElementById("selected-gov-name").textContent = `معالم محافظة ${selectedGovernorate.name}`;
+      document.getElementById("selected-gov-region").textContent = selectedGovernorate.region;
+      document.getElementById("selected-gov-desc").textContent = selectedGovernorate.summary;
+
+      // إخفاء شبكة المحافظات وإظهار قسم المعالم
+      document.getElementById("governorates").classList.add("hidden");
+      document.getElementById("landmarks-view").classList.remove("hidden");
+
+      renderLandmarks();
+      document.getElementById("landmarks-view").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function showAllGovernorates() {
+      selectedGovernorate = null;
+      document.getElementById("landmarks-view").classList.add("hidden");
+      document.getElementById("governorates").classList.remove("hidden");
+    }
+
+    // ---------------------------------------------------------------------
+    // خامساً: رسم كروت المعالم الأثرية داخل المحافظة المختارة
+    // ---------------------------------------------------------------------
+    function renderLandmarks() {
+      if (!selectedGovernorate) return;
+      const grid = document.getElementById("landmarks-grid");
+
+      const filteredLandmarks = selectedGovernorate.landmarks.filter(lm =>
+        currentEra === "الكل" || lm.era === currentEra
+      );
+
+      if (filteredLandmarks.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl p-8 text-center border border-slate-200">
+            <p class="font-bold text-[#0F172A] mb-1">لا توجد معالم مسجلة لهذا العصر في ${selectedGovernorate.name}</p>
+            <p class="text-xs text-slate-500">اختر "الكل" لعرض جميع معالم المحافظة.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filteredLandmarks.map(lm => {
+        const isAdded = savedTrip.some(item => item.id === lm.id);
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between hover:border-[#D4AF37] transition-all">
+            <div>
+              <!-- شارة العصر وسعر التذكرة -->
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="bg-[#0F172A] text-[#D4AF37] text-xs font-bold px-3 py-1 rounded-full">
+                  عصر ${lm.era}
+                </span>
+                <span class="bg-[#FAF6F0] text-[#0F172A] border border-[#D4AF37]/40 text-xs font-extrabold px-3 py-1 rounded-full">
+                  التذكرة: ${lm.price} ج.م
+                </span>
+              </div>
+
+              <!-- اسم المعلم والموقع -->
+              <h3 class="font-amiri text-2xl font-bold text-[#0F172A] mb-1">${lm.name}</h3>
+              <p class="text-xs font-semibold text-amber-700 mb-3 flex items-center gap-1">
+                <span>📍</span>
+                <span>${lm.location}</span>
+              </p>
+
+              <!-- الوصف التاريخي -->
+              <p class="text-sm text-slate-600 leading-relaxed mb-5">
+                ${lm.desc}
+              </p>
+            </div>
+
+            <!-- زر الإضافة إلى مخطط الرحلة -->
+            <button
+              onclick="toggleTripItem('${lm.id}')"
+              class="w-full py-2.5 px-4 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                isAdded
+                  ? "bg-emerald-600 text-white hover:bg-emerald-700"
+                  : "bg-[#D4AF37] text-[#0F172A] hover:bg-amber-400"
+              }"
+            >
+              <span>${isAdded ? "✓ مضاف في مخطط رحلتك" : "+ أضف لرحلتي"}</span>
+            </button>
+          </article>
+        `;
+      }).join("");
+    }
+
+    // ---------------------------------------------------------------------
+    // سادساً: إدارة مخطط الرحلة الذكي (<aside>) وحفظه في localStorage
+    // ---------------------------------------------------------------------
+    function toggleTripItem(landmarkId) {
+      const existingIndex = savedTrip.findIndex(item => item.id === landmarkId);
+
+      if (existingIndex > -1) {
+        savedTrip.splice(existingIndex, 1);
+        showToast("تمت إزالة المعلم من مخطط رحلتك");
+      } else {
+        // البحث عن بيانات المعلم لإضافتها
+        for (const gov of governoratesData) {
+          const found = gov.landmarks.find(l => l.id === landmarkId);
+          if (found) {
+            savedTrip.push({
+              id: found.id,
+              name: found.name,
+              govName: gov.name,
+              price: found.price
+            });
+            showToast(`تمت إضافة "${found.name}" لمخطط رحلتك`);
+            break;
+          }
+        }
+      }
+
+      saveAndRefreshTrip();
+      renderLandmarks();
+    }
+
+    function removeTripItem(landmarkId) {
+      savedTrip = savedTrip.filter(item => item.id !== landmarkId);
+      saveAndRefreshTrip();
+      renderLandmarks();
+      showToast("تم حذف المعلم من القائمة");
+    }
+
+    function clearTrip() {
+      if (savedTrip.length === 0) return;
+      savedTrip = [];
+      saveAndRefreshTrip();
+      renderLandmarks();
+      showToast("تم مسح مخطط الرحلة بالكامل");
+    }
+
+    function saveAndRefreshTrip() {
+      localStorage.setItem("knoz_trip_plan", JSON.stringify(savedTrip));
+      renderTripSidebar();
+    }
+
+    function renderTripSidebar() {
+      const listEl = document.getElementById("trip-items-list");
+      const emptyMsg = document.getElementById("empty-trip-msg");
+      const totalCostEl = document.getElementById("total-cost");
+      const navCountEl = document.getElementById("nav-trip-count");
+      const sidebarCountEl = document.getElementById("sidebar-count");
+
+      navCountEl.textContent = savedTrip.length;
+      sidebarCountEl.textContent = `${savedTrip.length} معالم`;
+
+      const total = savedTrip.reduce((sum, item) => sum + item.price, 0);
+      totalCostEl.textContent = `${total} ج.م`;
+
+      if (savedTrip.length === 0) {
+        listEl.innerHTML = "";
+        emptyMsg.classList.remove("hidden");
+        return;
+      }
+
+      emptyMsg.classList.add("hidden");
+      listEl.innerHTML = savedTrip.map(item => `
+        <div class="flex items-center justify-between gap-3 bg-[#FAF6F0] p-3 rounded-xl border border-slate-200">
+          <div>
+            <h4 class="text-sm font-bold text-[#0F172A]">${item.name}</h4>
+            <span class="text-xs text-slate-500">محافظة ${item.govName} • ${item.price} ج.م</span>
+          </div>
+          <button
+            onclick="removeTripItem('${item.id}')"
+            class="w-7 h-7 rounded-lg bg-white hover:bg-red-100 text-slate-500 hover:text-red-600 font-bold flex items-center justify-center border border-slate-200 transition-colors cursor-pointer no-print"
+            title="حذف"
+          >
+            ×
+          </button>
+        </div>
+      `).join("");
+    }
+
+    // ---------------------------------------------------------------------
+    // سابعاً: أحداث البحث والفلترة والإشعارات
+    // ---------------------------------------------------------------------
+    document.getElementById("search-input").addEventListener("input", (e) => {
+      currentSearch = e.target.value;
+      if (selectedGovernorate) showAllGovernorates();
+      renderGovernorates();
+    });
+
+    document.querySelectorAll(".region-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentRegion = btn.getAttribute("data-region");
+        document.querySelectorAll(".region-btn").forEach(b => {
+          b.classList.remove("bg-[#D4AF37]", "text-[#0F172A]", "font-bold");
+          b.classList.add("bg-white/10", "text-white", "font-semibold");
+        });
+        btn.classList.remove("bg-white/10", "text-white", "font-semibold");
+        btn.classList.add("bg-[#D4AF37]", "text-[#0F172A]", "font-bold");
+
+        if (selectedGovernorate) showAllGovernorates();
+        renderGovernorates();
+      });
+    });
+
+    document.querySelectorAll(".era-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentEra = btn.getAttribute("data-era");
+        updateEraButtonsUI();
+        renderLandmarks();
+      });
+    });
+
+    function updateEraButtonsUI() {
+      document.querySelectorAll(".era-btn").forEach(b => {
+        if (b.getAttribute("data-era") === currentEra) {
+          b.className = "era-btn bg-[#0F172A] text-[#D4AF37] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer";
+        } else {
+          b.className = "era-btn bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer";
+        }
+      });
+    }
+
+    function resetFilters() {
+      currentSearch = "";
+      currentRegion = "الكل";
+      document.getElementById("search-input").value = "";
+      document.querySelector('.region-btn[data-region="الكل"]').click();
+    }
+
+    let toastTimeout;
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.remove("translate-y-20", "opacity-0");
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add("translate-y-20", "opacity-0");
+      }, 2500);
+    }
+
+    // تشغيل العرض المبدئي عند فتح الصفحة
+    renderGovernorates();
+    renderTripSidebar();
+  </script>
+</body>
+</html>
+```
